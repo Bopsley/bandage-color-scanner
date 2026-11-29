@@ -1,5 +1,5 @@
 streamlit==1.53.0
-streamlit-drawable-canvas==0.10.0
+streamlit-cropper==0.2.2
 opencv-python-headless
 numpy
 Pillow
