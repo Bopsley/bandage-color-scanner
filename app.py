@@ -1,7 +1,7 @@
 import streamlit as st
 import cv2
 import numpy as np
-from streamlit_drawable_canvas import st_canvas
+from streamlit_cropper import st_cropper
 from PIL import Image
 import json
 from pathlib import Path
@@ -54,65 +54,34 @@ if uploaded_file is not None:
     image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
     pil_image = Image.fromarray(image_rgb)
 
-    # Resize the image to fit the canvas
-    pil_image = pil_image.resize((600, 400))
-
-    # Show a rectangle drawing tool
+    # Let the user select the colored gauze area
     average_color = None
 
-    st.write("Canvas image size:", pil_image.size)
-    st.write("Canvas image mode:", pil_image.mode)
-
-    canvas_result = st_canvas(
-        background_image=pil_image,
-        drawing_mode="rect",
+    cropped_image = st_cropper(
+        pil_image,
+        realtime_update=True,
+        box_color="#00FF00",
         stroke_width=3,
-        stroke_color="#00FF00",
-        fill_color="rgba(0, 255, 0, 0.1)",
-        height=400,
-        width=600,
+        return_type="image",
         key="bandage_selector",
     )
 
-    # Calculate the average color inside the rectangle
-    if canvas_result.json_data is not None:
-        objects = canvas_result.json_data["objects"]
+    # Convert the cropped image to a NumPy array
+    selected_area_rgb = np.array(cropped_image)
 
-        if len(objects) > 0:
-            # Get the most recently drawn rectangle
-            rectangle = objects[-1]
+    # Convert RGB to BGR to match our reference colors
+    selected_area = cv2.cvtColor(
+        selected_area_rgb,
+        cv2.COLOR_RGB2BGR
+    )
 
-            # Get the rectangle's position and size
-            left = int(rectangle["left"])
-            top = int(rectangle["top"])
-            width = int(rectangle["width"] * rectangle.get("scaleX", 1))
-            height = int(rectangle["height"] * rectangle.get("scaleY", 1))
-
-            # Convert rectangle coordinates to image coordinates
-            scale_x = image.shape[1] / 600
-            scale_y = image.shape[0] / 400
-
-            x1 = max(0, int(left * scale_x))
-            y1 = max(0, int(top * scale_y))
-            x2 = min(image.shape[1], int((left + width) * scale_x))
-            y2 = min(image.shape[0], int((top + height) * scale_y))
-
-            # Measure only the selected part of the original image
-            selected_area = image[y1:y2, x1:x2]
-
-            if selected_area.size > 0:
-                average_color = np.mean(selected_area, axis=(0, 1))
-                st.subheader("Selected Area Color")
-                st.write("Average color (BGR):", average_color)
-            else:
-                st.warning("Please draw a larger rectangle.")
-        else:
-            st.info("Draw a rectangle around the colored gauze to measure it.")
-    else:
-        st.info("Draw a rectangle around the colored gauze to measure it.")
+    if selected_area.size > 0:
+        average_color = np.mean(selected_area, axis=(0, 1))
+        st.subheader("Selected Area Color")
+        st.write("Average color (BGR):", average_color)
 
 
-    # Show the result only if a rectangle was selected
+    # Show the result only if an image area is available
     if average_color is not None:
 
         st.subheader("Color Measurement")
