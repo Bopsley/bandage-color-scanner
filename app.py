@@ -66,23 +66,20 @@ if uploaded_file is not None:
         key="bandage_selector",
     )
 
-    # Convert the cropped image to a NumPy array
-    selected_area_rgb = np.array(cropped_image)
+    # Add the Analyze Photo button
+    if st.button("Analyze Photo"):
 
-    # Convert RGB to BGR to match our reference colors
-    selected_area = cv2.cvtColor(
-        selected_area_rgb,
-        cv2.COLOR_RGB2BGR
-    )
+        # Convert the cropped image to a NumPy array
+        selected_area_rgb = np.array(cropped_image)
 
-    if selected_area.size > 0:
+        # Convert RGB to BGR to match our reference colors
+        selected_area = cv2.cvtColor(
+            selected_area_rgb,
+            cv2.COLOR_RGB2BGR
+        )
+
+        # Calculate the average color
         average_color = np.mean(selected_area, axis=(0, 1))
-        st.subheader("Selected Area Color")
-        st.write("Average color (BGR):", average_color)
-
-
-    # Show the result only if an image area is available
-    if average_color is not None:
 
         st.subheader("Color Measurement")
         st.write("Average color (BGR):", average_color)
@@ -101,8 +98,6 @@ if uploaded_file is not None:
             if difference < smallest_difference:
                 smallest_difference = difference
                 closest_reference = label
-
-            st.write(f"{label}: difference = {difference:.2f}")
 
         st.success(f"Closest match: {closest_reference}")
         st.write(f"Color difference: {smallest_difference:.2f}")
